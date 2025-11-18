@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAYMOD PANEL</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0d0d0d;
+        color: white;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #00e1ff;
+        margin-bottom: 30px;
+        text-shadow: 0 0 10px #00e1ff;
+    }
+
+    .box {
+        background: #111;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border: 1px solid #222;
+        box-shadow: 0 0 12px #004455;
+    }
+
+    label {
+        display: block;
+        margin-top: 10px;
+        font-size: 14px;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        border-radius: 7px;
+        border: none;
+        background: #222;
+        color: white;
+    }
+
+    button {
+        margin-top: 15px;
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 7px;
+        background: #00e1ff;
+        color: black;
+        font-size: 16px;
+        cursor: pointer;
+        font-weight: bold;
+        text-shadow: 0 0 5px black;
+    }
+
+    button:hover {
+        background: #00c0ff;
+    }
+
+    .keyBox {
+        background: #111;
+        padding: 10px;
+        border-radius: 7px;
+        margin-top: 15px;
+        border: 1px solid #222;
+        text-align: center;
+        font-size: 18px;
+        color: #00e1ff;
+        letter-spacing: 1px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th, td {
+        padding: 10px;
+        border-bottom: 1px solid #333;
+        text-align: left;
+    }
+
+    th {
+        background: #00e1ff;
+        color: black;
+        text-shadow: 0 0 5px black;
+    }
+
+    .expired {
+        color: red;
+        font-weight: bold;
+    }
+
+</style>
+</head>
+<body>
+
+<h1>🔥 RAYMOD ADMIN PANEL 🔥</h1>
+
+<div class="box">
+    <h2>Generate Key</h2>
+
+    <label>Durasi Key:</label>
+    <select id="days">
+        <option value="1">1 Hari</option>
+        <option value="3">3 Hari</option>
+        <option value="7">7 Hari</option>
+        <option value="30">30 Hari</option>
+        <option value="999">Lifetime</option>
+    </select>
+
+    <label>Catatan (optional):</label>
+    <input id="note" placeholder="contoh: untuk user premium">
+
+    <button onclick="generateKey()">Generate Key</button>
+
+    <div id="result"></div>
+</div>
+
+<div class="box">
+    <h2>List Semua Key</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Key</th>
+                <th>Kadaluarsa</th>
+                <th>Catatan</th>
+            </tr>
+        </thead>
+        <tbody id="keyTable"></tbody>
+    </table>
+</div>
+
+<script>
+async function generateKey() {
+    const days = document.getElementById("days").value;
+    const note = document.getElementById("note").value;
+
+    const res = await fetch("/api/admin/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days, note })
+    });
+
+    const data = await res.json();
+
+    document.getElementById("result").innerHTML = `
+        <div class="keyBox">🔑 ${data.key}</div>
+        <p>Expired: ${new Date(data.expiresAt).toLocaleString()}</p>
+    `;
+
+    loadKeys();
+}
+
+async function loadKeys() {
+    const res = await fetch("/api/admin/keys");
+    const data = await res.json();
+
+    let html = "";
+    data.forEach(k => {
+        const exp = new Date(k.expiresAt);
+        const expired = exp < new Date();
+
+        html += `
+            <tr>
+                <td>${k.key}</td>
+                <td class="${expired ? 'expired' : ''}">
+                    ${exp.toLocaleString()}
+                </td>
+                <td>${k.note || "-"}</td>
+            </tr>
+        `;
+    });
+
+    document.getElementById("keyTable").innerHTML = html;
+}
+
+loadKeys();
+</script>
+
+</body>
+</html>
